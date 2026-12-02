@@ -14,11 +14,11 @@
 <img src="https://github.com/lejianwen/rustdesk-api/actions/workflows/build.yml/badge.svg"/>
 </div>
 
-## 搭配[lejianwen/rustdesk-server]使用更佳。
-> [lejianwen/rustdesk-server]fork自RustDesk Server官方仓库
-> 1. 解决了使用API链接超时问题
-> 2. 可以强制登录后才能发起链接
-> 3. 支持客户端websocket
+## 搭配[scotCW/rustdesk-server]使用更佳。
+> [scotCW/rustdesk-server]fork自RustDesk Server官方仓库，并跟随上游发布
+> 1. 实现服务端的 secure TCP 密钥交换，已登录的 RustDesk 1.5.x 客户端不再出现 "Failed to secure tcp: deadline has elapsed"
+> 2. 精简并定期审计依赖
+> 3. GHCR 多架构 (amd64/arm64) 镜像：`ghcr.io/scotcw/rustdesk-server`
 
 
 
@@ -273,44 +273,41 @@
 6. 打开浏览器访问`http://<your server[:port]>/_admin/`，默认用户名密码为`admin`，请及时更改密码。
 
 
-#### 使用`lejianwen/server-s6`镜像运行
+#### 使用 scotCW 的服务端与 API 镜像
 
-- 已解决链接超时问题
-- 可以强制登录后才能发起链接
-- github https://github.com/lejianwen/rustdesk-server
+- github https://github.com/scotCW/rustdesk-server
+- 已登录的 1.5.x 客户端连接不再超时
 
 ```yaml
- networks:
-   rustdesk-net:
-     external: false
  services:
-   rustdesk:
-     ports:
-       - 21114:21114
-       - 21115:21115
-       - 21116:21116
-       - 21116:21116/udp
-       - 21117:21117
-       - 21118:21118
-       - 21119:21119
-     image: lejianwen/rustdesk-server-s6:latest
+   hbbs:
+     image: ghcr.io/scotcw/rustdesk-server:latest
+     command: hbbs -r <relay_server[:21117]> -k _
+     volumes:
+       - /data/rustdesk/server:/root
+     network_mode: host
+     restart: unless-stopped
+   hbbr:
+     image: ghcr.io/scotcw/rustdesk-server:latest
+     command: hbbr -k _
+     volumes:
+       - /data/rustdesk/server:/root
+     network_mode: host
+     restart: unless-stopped
+   rustdesk-api:
+     image: ghcr.io/scotcw/rustdesk-api:latest
      environment:
-       - RELAY=<relay_server[:port]>
-       - ENCRYPTED_ONLY=1
-       - MUST_LOGIN=N
-       - TZ=Asia/Shanghai
+       - TZ=UTC
        - RUSTDESK_API_RUSTDESK_ID_SERVER=<id_server[:21116]>
        - RUSTDESK_API_RUSTDESK_RELAY_SERVER=<relay_server[:21117]>
        - RUSTDESK_API_RUSTDESK_API_SERVER=http://<api_server[:21114]>
        - RUSTDESK_API_KEY_FILE=/data/id_ed25519.pub
-       - RUSTDESK_API_JWT_KEY=xxxxxx # jwt key
      volumes:
        - /data/rustdesk/server:/data
-       - /data/rustdesk/api:/app/data #将数据库挂载
-     networks:
-       - rustdesk-net
+       - /data/rustdesk/api:/app/data
+     ports:
+       - 21114:21114
      restart: unless-stopped
-       
 ```
 
 
@@ -332,4 +329,4 @@
 
 ## 感谢你的支持！如果这个项目对你有帮助，请点个⭐️鼓励一下，谢谢！
 
-[lejianwen/rustdesk-server]: https://github.com/lejianwen/rustdesk-server
+[scotCW/rustdesk-server]: https://github.com/scotCW/rustdesk-server

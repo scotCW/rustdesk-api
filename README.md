@@ -14,11 +14,12 @@ desktop software that provides self-hosted solutions.
 <img src="https://github.com/lejianwen/rustdesk-api/actions/workflows/build.yml/badge.svg"/>
 </div>
 
-## Better used with [lejianwen/rustdesk-server].
-> [lejianwen/rustdesk-server] is a fork of the official RustDesk Server repository.
-> 1. Solves the API connection timeout issue.
-> 2. Can enforce login before initiating a connection.
-> 3. Supports client websocket.
+## Better used with [scotCW/rustdesk-server].
+> [scotCW/rustdesk-server] is a fork of the official RustDesk Server repository that tracks upstream releases.
+> 1. Implements the server side of the secure TCP key exchange, so signed-in RustDesk 1.5.x clients no longer fail with
+>    "Failed to secure tcp: deadline has elapsed".
+> 2. Trimmed, regularly audited dependencies.
+> 3. Multi-arch (amd64/arm64) images on GHCR: `ghcr.io/scotcw/rustdesk-server`.
 
 
 # Features
@@ -277,44 +278,41 @@ Download the release from [release](https://github.com/lejianwen/rustdesk-api/re
 6. Open your browser and visit `http://<your server[:port]>/_admin/`, with default credentials `admin admin`. Please
    change the password promptly.
 
-#### Running with my forked server-s6 image
+#### Running with the scotCW server and API images
 
-- Connection timeout issue resolved
-- Can enforce login before initiating a connection
-- github https://github.com/lejianwen/rustdesk-server
+- github https://github.com/scotCW/rustdesk-server
+- Signed-in 1.5.x clients connect without the secure TCP timeout
 
 ```yaml
- networks:
-   rustdesk-net:
-     external: false
  services:
-   rustdesk:
-     ports:
-       - 21114:21114
-       - 21115:21115
-       - 21116:21116
-       - 21116:21116/udp
-       - 21117:21117
-       - 21118:21118
-       - 21119:21119
-     image: lejianwen/rustdesk-server-s6:latest
+   hbbs:
+     image: ghcr.io/scotcw/rustdesk-server:latest
+     command: hbbs -r <relay_server[:21117]> -k _
+     volumes:
+       - /data/rustdesk/server:/root
+     network_mode: host
+     restart: unless-stopped
+   hbbr:
+     image: ghcr.io/scotcw/rustdesk-server:latest
+     command: hbbr -k _
+     volumes:
+       - /data/rustdesk/server:/root
+     network_mode: host
+     restart: unless-stopped
+   rustdesk-api:
+     image: ghcr.io/scotcw/rustdesk-api:latest
      environment:
-       - RELAY=<relay_server[:port]>
-       - ENCRYPTED_ONLY=1
-       - MUST_LOGIN=N
-       - TZ=Asia/Shanghai
+       - TZ=UTC
        - RUSTDESK_API_RUSTDESK_ID_SERVER=<id_server[:21116]>
        - RUSTDESK_API_RUSTDESK_RELAY_SERVER=<relay_server[:21117]>
        - RUSTDESK_API_RUSTDESK_API_SERVER=http://<api_server[:21114]>
        - RUSTDESK_API_KEY_FILE=/data/id_ed25519.pub
-       - RUSTDESK_API_JWT_KEY=xxxxxx # jwt key
      volumes:
        - /data/rustdesk/server:/data
-       - /data/rustdesk/api:/app/data #将数据库挂载
-     networks:
-       - rustdesk-net
+       - /data/rustdesk/api:/app/data
+     ports:
+       - 21114:21114
      restart: unless-stopped
-       
 ```
 ## Others
 
@@ -334,4 +332,4 @@ Thanks to everyone who contributed!
 ## Thanks for your support! If you find this project useful, please give it a ⭐️. Thank you!
 
 
-[lejianwen/rustdesk-server]: https://github.com/lejianwen/rustdesk-server
+[scotCW/rustdesk-server]: https://github.com/scotCW/rustdesk-server
