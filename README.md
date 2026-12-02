@@ -10,8 +10,8 @@ desktop software that provides self-hosted solutions.
 <img src="https://img.shields.io/badge/gin-v1.9.0-lightBlue"/>
 <img src="https://img.shields.io/badge/gorm-v1.25.7-green"/>
 <img src="https://img.shields.io/badge/swag-v1.16.3-yellow"/>
-<img src="https://goreportcard.com/badge/github.com/lejianwen/rustdesk-api/v2"/>
-<img src="https://github.com/lejianwen/rustdesk-api/actions/workflows/build.yml/badge.svg"/>
+<a href="https://goreportcard.com/report/github.com/scotCW/rustdesk-api"><img src="https://goreportcard.com/badge/github.com/scotCW/rustdesk-api"/></a>
+<a href="https://github.com/scotCW/rustdesk-api/actions/workflows/ghcr.yaml"><img src="https://github.com/scotCW/rustdesk-api/actions/workflows/ghcr.yaml/badge.svg"/></a>
 </div>
 
 ## Better used with [scotCW/rustdesk-server].
