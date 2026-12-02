@@ -2,7 +2,7 @@
 # (webclient-v3), both checked out next to the sources by the workflow, and a static CGO build
 # of apimain (SQLite needs CGO).
 # Produces the same /app layout as the upstream release image.
-FROM node:20-alpine AS web
+FROM node:22-alpine AS web
 WORKDIR /web
 COPY rustdesk-api-web/package.json rustdesk-api-web/package-lock.json ./
 RUN npm ci
