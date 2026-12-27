@@ -43,7 +43,7 @@ func (o *Oauth) OidcAuth(c *gin.Context) {
 		return
 	}
 
-	service.AllService.OauthService.SetOauthCache(state, &service.OauthCacheItem{
+	item := &service.OauthCacheItem{
 		Action:     service.OauthActionTypeLogin,
 		Id:         f.Id,
 		Op:         f.Op,
@@ -53,7 +53,9 @@ func (o *Oauth) OidcAuth(c *gin.Context) {
 		DeviceType: f.DeviceInfo.Type,
 		Verifier:   verifier,
 		Nonce:      nonce,
-	}, 5*60)
+	}
+	RememberOauthBrowser(c, state, item)
+	service.AllService.OauthService.SetOauthCache(state, item, 5*60)
 	//fmt.Println("code url", code, url)
 	c.JSON(http.StatusOK, gin.H{
 		"code": state,
@@ -76,6 +78,12 @@ func (o *Oauth) OidcAuthQueryPre(c *gin.Context) (*model.User, *model.UserToken)
 	v := service.AllService.OauthService.GetOauthCache(q.Code)
 	if v == nil {
 		response.Error(c, response.TranslateMsg(c, "OauthExpired"))
+		return nil, nil
+	}
+
+	// an admin UI login may only be collected by the browser that started it
+	if v.DeviceType == model.LoginLogClientWebAdmin && !SameOauthBrowser(c, q.Code, v) {
+		response.Error(c, response.TranslateMsg(c, "OauthOtherBrowser"))
 		return nil, nil
 	}
 
@@ -169,6 +177,12 @@ func (o *Oauth) OauthCallback(c *gin.Context) {
 	op := oauthCache.Op
 	action := oauthCache.Action
 	verifier := oauthCache.Verifier
+	sameBrowser := SameOauthBrowser(c, state, oauthCache)
+	// Logins to the admin UI and account bindings always start and end in the same browser.
+	if !sameBrowser && (action == service.OauthActionTypeBind || oauthCache.DeviceType == model.LoginLogClientWebAdmin) {
+		oauthFail(c, "OauthOtherBrowser")
+		return
+	}
 	var user *model.User
 	// get user info
 	code := c.Query("code")
@@ -228,6 +242,7 @@ func (o *Oauth) OauthCallback(c *gin.Context) {
 			if !*oauthConfig.AutoRegister {
 				//c.String(http.StatusInternalServerError, "No user bound yet, please bind one first")
 				oauthCache.UpdateFromOauthUser(oauthUser)
+				rememberOauthBindBrowser(c, cacheKey, oauthCache)
 				c.Redirect(http.StatusFound, "/_admin/#/oauth/bind/"+cacheKey)
 				return
 			}
@@ -241,8 +256,13 @@ func (o *Oauth) OauthCallback(c *gin.Context) {
 				return
 			}
 		}
+		if !sameBrowser {
+			// started by a RustDesk client, or by someone who sent this user the link: ask first
+			oauthCache.PendingUserId = user.Id
+			oauthConfirmPage(c, cacheKey, oauthCache, user.Username)
+			return
+		}
 		oauthCache.UserId = user.Id
-		oauthService.SetOauthCache(cacheKey, oauthCache, 0)
 		// for webadmin, redirect to webadmin after a successful login
 		if oauthCache.DeviceType == model.LoginLogClientWebAdmin {
 			/*service.AllService.UserService.Login(u, &model.LoginLog{

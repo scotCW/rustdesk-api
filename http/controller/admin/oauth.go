@@ -5,9 +5,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/lejianwen/rustdesk-api/v2/global"
+	"github.com/lejianwen/rustdesk-api/v2/http/controller/api"
 	"github.com/lejianwen/rustdesk-api/v2/http/request/admin"
 	adminReq "github.com/lejianwen/rustdesk-api/v2/http/request/admin"
 	"github.com/lejianwen/rustdesk-api/v2/http/response"
+	"github.com/lejianwen/rustdesk-api/v2/model"
 	"github.com/lejianwen/rustdesk-api/v2/service"
 )
 
@@ -50,13 +52,15 @@ func (o *Oauth) ToBind(c *gin.Context) {
 		return
 	}
 
-	service.AllService.OauthService.SetOauthCache(state, &service.OauthCacheItem{
+	item := &service.OauthCacheItem{
 		Action:   service.OauthActionTypeBind,
 		Op:       f.Op,
 		UserId:   u.Id,
 		Verifier: verifier,
 		Nonce:    nonce,
-	}, 5*60)
+	}
+	api.RememberOauthBrowser(c, state, item)
+	service.AllService.OauthService.SetOauthCache(state, item, 5*60)
 
 	response.Success(c, gin.H{
 		"code": state,
@@ -81,9 +85,17 @@ func (o *Oauth) Confirm(c *gin.Context) {
 		response.Fail(c, 101, response.TranslateMsg(c, "OauthExpired"))
 		return
 	}
+	// only web-sso logins are approved here; provider logins are approved after the provider sign-in
+	if v.Action != service.OauthActionTypeLogin || v.Op != model.OauthTypeWebauth || v.UserId != 0 {
+		response.Fail(c, 101, response.TranslateMsg(c, "ParamsError"))
+		return
+	}
+	if v.DeviceType == model.LoginLogClientWebAdmin && !api.SameOauthBrowser(c, j.Code, v) {
+		response.Fail(c, 101, response.TranslateMsg(c, "OauthOtherBrowser"))
+		return
+	}
 	u := service.AllService.UserService.CurUser(c)
 	v.UserId = u.Id
-	service.AllService.OauthService.SetOauthCache(j.Code, v, 0)
 	response.Success(c, v)
 }
 
@@ -104,6 +116,15 @@ func (o *Oauth) BindConfirm(c *gin.Context) {
 		response.Fail(c, 101, response.TranslateMsg(c, "OauthExpired"))
 		return
 	}
+	if oauthCache.Action != service.OauthActionTypeLogin || oauthCache.OpenId == "" || oauthCache.UserId != 0 {
+		response.Fail(c, 101, response.TranslateMsg(c, "ParamsError"))
+		return
+	}
+	// only the browser that signed in at the provider may link that identity
+	if !api.SameOauthBindBrowser(c, j.Code, oauthCache) {
+		response.Fail(c, 101, response.TranslateMsg(c, "OauthOtherBrowser"))
+		return
+	}
 	oauthUser := oauthCache.ToOauthUser()
 	user := service.AllService.UserService.CurUser(c)
 	err = oauthService.BindOauthUser(user.Id, oauthUser, oauthCache.Op)
@@ -113,7 +134,6 @@ func (o *Oauth) BindConfirm(c *gin.Context) {
 	}
 
 	oauthCache.UserId = user.Id
-	oauthService.SetOauthCache(j.Code, oauthCache, 0)
 	response.Success(c, oauthCache)
 }
 

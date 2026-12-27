@@ -197,17 +197,20 @@ func (ct *Login) OidcAuth(c *gin.Context) {
 		return
 	}
 
-	service.AllService.OauthService.SetOauthCache(state, &service.OauthCacheItem{
+	item := &service.OauthCacheItem{
 		Action:     service.OauthActionTypeLogin,
 		Op:         f.Op,
 		Id:         f.Id,
-		DeviceType: "webadmin",
+		DeviceName: f.DeviceInfo.Name,
+		DeviceType: model.LoginLogClientWebAdmin,
 		// DeviceOs: ct.Platform(c),
 		DeviceOs: f.DeviceInfo.Os,
 		Uuid:     f.Uuid,
 		Verifier: verifier,
 		Nonce:    nonce,
-	}, 5*60)
+	}
+	api.RememberOauthBrowser(c, state, item)
+	service.AllService.OauthService.SetOauthCache(state, item, 5*60)
 
 	response.Success(c, gin.H{
 		"code": state,

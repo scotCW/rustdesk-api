@@ -331,6 +331,15 @@ func (us *UserService) RegisterByOauth(oauthUser *model.OauthUser, op string) (e
 	}
 	//check if this email has been registered
 	email := oauthUser.Email
+	if email != "" && !oauthUser.VerifiedEmail {
+		// Anyone may claim an unverified address: never use it to find an account, and don't
+		// store it, or a later verified login with that address would join this account.
+		if us.InfoByEmail(strings.ToLower(email)).Id != 0 {
+			return errors.New("OauthEmailNotVerified"), nil
+		}
+		email = ""
+		oauthUser.Email = ""
+	}
 	// only email is not empty
 	if email != "" {
 		email = strings.ToLower(email)

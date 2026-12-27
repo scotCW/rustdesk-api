@@ -158,3 +158,17 @@ other = "Banned."
 description = "Register success, wait admin confirm."
 one = "Register success, wait admin confirm."
 other = "Register success, wait admin confirm."
+[OauthOtherBrowser]
+description = "This sign-in was started in another browser. Please start again in this one."
+one = "This sign-in was started in another browser. Please start again in this one."
+other = "This sign-in was started in another browser. Please start again in this one."
+
+[OauthDenied]
+description = "Sign-in cancelled."
+one = "Sign-in cancelled."
+other = "Sign-in cancelled."
+
+[OauthEmailNotVerified]
+description = "An account with this email exists, but the provider has not verified the email. Sign in with your password and link the provider from My Info."
+one = "An account with this email exists, but the provider has not verified the email. Sign in with your password and link the provider from My Info."
+other = "An account with this email exists, but the provider has not verified the email. Sign in with your password and link the provider from My Info."

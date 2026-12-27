@@ -56,6 +56,30 @@ type AuditFileInfo struct {
 	Num  int    `json:"num"`
 }
 
+// ValidInfo checks that info is what RustDesk clients send: a JSON object whose files, if any,
+// are [name, size] pairs. The endpoint needs no login, and the admin UI displays this value.
+func (a *AuditFileForm) ValidInfo() bool {
+	var info *struct {
+		AuditFileInfo
+		Files [][]any `json:"files"`
+	}
+	if json.Unmarshal([]byte(a.Info), &info) != nil || info == nil {
+		return false
+	}
+	for _, f := range info.Files {
+		if len(f) != 2 {
+			return false
+		}
+		if _, ok := f[0].(string); !ok {
+			return false
+		}
+		if _, ok := f[1].(float64); !ok {
+			return false
+		}
+	}
+	return true
+}
+
 func (a *AuditFileForm) ToAuditFile() *model.AuditFile {
 	fi := &AuditFileInfo{}
 	err := json.Unmarshal([]byte(a.Info), fi)

@@ -51,6 +51,7 @@ func ApiInit(g *gin.Engine) {
 		frg.GET("/oauth/msg", o.Message)
 
 		frg.GET("/oidc/callback", o.OauthCallback)
+		frg.POST("/oidc/confirm", o.OauthConfirm)
 		frg.GET("/oidc/login", o.OauthCallback)
 		frg.GET("/oidc/msg", o.Message)
 	}

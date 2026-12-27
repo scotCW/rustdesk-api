@@ -47,8 +47,15 @@ type OauthCacheItem struct {
 	Username   string `json:"username"`
 	Name       string `json:"name"`
 	Email      string `json:"email"`
-	Verifier   string `json:"verifier"` // used for oauth pkce
-	Nonce      string `json:"nonce"`
+	Ip         string `json:"ip"` // address that started the login
+	Verifier   string `json:"-"`  // used for oauth pkce
+	Nonce      string `json:"-"`
+
+	VerifiedEmail bool   `json:"-"`
+	BrowserKey    string `json:"-"` // cookie value of the browser that started the login
+	BindKey       string `json:"-"` // cookie value of the browser that signed in at the provider
+	ConfirmKey    string `json:"-"` // form key of the confirmation page
+	PendingUserId uint   `json:"-"` // user waiting to approve the login
 }
 
 func (oci *OauthCacheItem) ToOauthUser() *model.OauthUser {
@@ -57,6 +64,8 @@ func (oci *OauthCacheItem) ToOauthUser() *model.OauthUser {
 		Username: oci.Username,
 		Name:     oci.Name,
 		Email:    oci.Email,
+
+		VerifiedEmail: oci.VerifiedEmail,
 	}
 }
 
@@ -72,6 +81,7 @@ func (oci *OauthCacheItem) UpdateFromOauthUser(oauthUser *model.OauthUser) {
 	oci.Username = oauthUser.Username
 	oci.Name = oauthUser.Name
 	oci.Email = oauthUser.Email
+	oci.VerifiedEmail = oauthUser.VerifiedEmail
 }
 
 func (os *OauthService) GetOauthCache(key string) *OauthCacheItem {
@@ -100,6 +110,9 @@ func (os *OauthService) BeginAuth(op string) (error error, state, verifier, nonc
 	verifier = ""
 	nonce = ""
 	if op == model.OauthTypeWebauth {
+		if !Config.App.WebSso {
+			return errors.New("ConfigNotFound"), "", "", "", ""
+		}
 		url = Config.Rustdesk.ApiServer + "/_admin/#/oauth/" + state
 		//url = "http://localhost:8888/_admin/#/oauth/" + code
 		return nil, state, verifier, nonce, url
