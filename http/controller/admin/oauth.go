@@ -203,6 +203,10 @@ func (o *Oauth) Create(c *gin.Context) {
 		response.Fail(c, 101, errList[0])
 		return
 	}
+	if f.ClientSecret == "" {
+		response.Fail(c, 101, response.TranslateMsg(c, "OauthSecretRequired"))
+		return
+	}
 	u := f.ToOauth()
 	err := u.FormatOauthInfo()
 	if err != nil {
@@ -271,6 +275,18 @@ func (o *Oauth) Update(c *gin.Context) {
 		return
 	}
 	u := f.ToOauth()
+	if f.ClientSecret == "" {
+		// don't send a stored secret to a different provider: ask for it again
+		old := service.AllService.OauthService.InfoById(f.Id)
+		if old.Id == 0 {
+			response.Fail(c, 101, response.TranslateMsg(c, "ItemNotFound"))
+			return
+		}
+		if old.ClientSecret == "" || old.OauthType != f.OauthType || (f.Issuer != "" && old.Issuer != f.Issuer) {
+			response.Fail(c, 101, response.TranslateMsg(c, "OauthSecretRequired"))
+			return
+		}
+	}
 	err := service.AllService.OauthService.Update(u)
 	if err != nil {
 		response.Fail(c, 101, response.TranslateMsg(c, "OperationFailed")+err.Error())

@@ -1,6 +1,10 @@
 package api
 
-import "github.com/lejianwen/rustdesk-api/v2/model"
+import (
+	"regexp"
+
+	"github.com/lejianwen/rustdesk-api/v2/model"
+)
 
 type AddressBookFormData struct {
 	Tags      []string             `json:"tags"`
@@ -21,6 +25,14 @@ type PeerForm struct {
 	Username string `json:"username"`
 	Uuid     string `json:"uuid"`
 	Version  string `json:"version"`
+}
+
+// Device IDs are numbers, custom IDs or host names. This endpoint needs no login, and the admin
+// UI turns the ID into a rustdesk:// link, so addresses and link options must not get in.
+var peerIdPattern = regexp.MustCompile(`^[\p{L}\p{N}_.-]{1,64}$`)
+
+func (pf *PeerForm) ValidId() bool {
+	return peerIdPattern.MatchString(pf.Id)
 }
 
 func (pf *PeerForm) ToPeer() *model.Peer {

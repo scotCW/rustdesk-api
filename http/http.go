@@ -5,9 +5,11 @@ import (
 	"github.com/lejianwen/rustdesk-api/v2/global"
 	"github.com/lejianwen/rustdesk-api/v2/http/middleware"
 	"github.com/lejianwen/rustdesk-api/v2/http/router"
+	"github.com/lejianwen/rustdesk-api/v2/service"
 	"github.com/sirupsen/logrus"
 	"net/http"
 	"strings"
+	"time"
 )
 
 func ApiInit() {
@@ -37,5 +39,16 @@ func ApiInit() {
 	router.WebInit(g)
 	router.Init(g)
 	router.ApiInit(g)
+	go clearExpiredShares()
 	Run(g, global.Config.Gin.ApiAddr)
+}
+
+// clearExpiredShares removes device passwords from share links soon after they expire.
+func clearExpiredShares() {
+	for {
+		if err := service.AllService.ShareRecordService.ClearExpiredPasswords(); err != nil {
+			global.Logger.Warn("ClearExpiredPasswords: ", err)
+		}
+		time.Sleep(5 * time.Minute)
+	}
 }

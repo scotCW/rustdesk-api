@@ -172,3 +172,8 @@ other = "Sign-in cancelled."
 description = "An account with this email exists, but the provider has not verified the email. Sign in with your password and link the provider from My Info."
 one = "An account with this email exists, but the provider has not verified the email. Sign in with your password and link the provider from My Info."
 other = "An account with this email exists, but the provider has not verified the email. Sign in with your password and link the provider from My Info."
+
+[OauthSecretRequired]
+description = "Enter the client secret again. It is required for a new provider, and when changing the type or issuer."
+one = "Enter the client secret again. It is required for a new provider, and when changing the type or issuer."
+other = "Enter the client secret again. It is required for a new provider, and when changing the type or issuer."

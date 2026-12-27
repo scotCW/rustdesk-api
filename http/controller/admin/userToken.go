@@ -13,6 +13,14 @@ import (
 type UserToken struct {
 }
 
+// maskToken keeps just enough of a token to recognise it.
+func maskToken(t string) string {
+	if len(t) < 16 {
+		return "****"
+	}
+	return t[:4] + "****" + t[len(t)-4:]
+}
+
 // List list
 // @Tags Login token
 // @Summary Login token list
@@ -38,6 +46,9 @@ func (ct *UserToken) List(c *gin.Context) {
 		}
 		tx.Order("id desc")
 	})
+	for i := range res.UserTokens {
+		res.UserTokens[i].Token = maskToken(res.UserTokens[i].Token)
+	}
 	response.Success(c, res)
 }
 

@@ -3,6 +3,7 @@ package service
 import (
 	"github.com/lejianwen/rustdesk-api/v2/model"
 	"gorm.io/gorm"
+	"time"
 )
 
 type ShareRecordService struct {
@@ -45,4 +46,23 @@ func (srs *ShareRecordService) Update(u *model.ShareRecord) error {
 
 func (srs *ShareRecordService) BatchDelete(ids []uint) error {
 	return DB.Where("id in (?)", ids).Delete(&model.ShareRecord{}).Error
+}
+
+// ClearExpiredPasswords forgets the device passwords of expired share links; the records stay.
+func (srs *ShareRecordService) ClearExpiredPasswords() error {
+	var records []*model.ShareRecord
+	if err := DB.Where("password <> '' and expire > 0").Find(&records).Error; err != nil {
+		return err
+	}
+	var ids []uint
+	now := time.Now()
+	for _, r := range records {
+		if r.Expired(now) {
+			ids = append(ids, r.Id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return DB.Model(&model.ShareRecord{}).Where("id in ?", ids).Update("password", "").Error
 }
