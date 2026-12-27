@@ -54,7 +54,7 @@ func (i *WebClient) ServerConfig(c *gin.Context) {
 func (i *WebClient) SharedPeer(c *gin.Context) {
 	j := &gin.H{}
 	c.ShouldBindJSON(j)
-	t := (*j)["share_token"].(string)
+	t, _ := (*j)["share_token"].(string)
 	if t == "" {
 		response.Fail(c, 101, "share_token is required")
 		return
@@ -83,9 +83,10 @@ func (i *WebClient) SharedPeer(c *gin.Context) {
 	pp.Info.Username = ab.Username
 	pp.Info.Hostname = ab.Hostname
 	response.Success(c, gin.H{
-		"id_server": global.Config.Rustdesk.IdServer,
-		"key":       global.Config.Rustdesk.Key,
-		"peer":      pp,
+		"id_server":    global.Config.Rustdesk.IdServer,
+		"relay_server": global.Config.Rustdesk.RelayServer,
+		"key":          global.Config.Rustdesk.Key,
+		"peer":         pp,
 	})
 }
 
