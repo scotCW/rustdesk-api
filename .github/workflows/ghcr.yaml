@@ -20,7 +20,7 @@ env:
   WEB_REF: 0aa899de4ba3e66395ed26b5c8ddc89aa3ad6cef
   # Web client served at /webclient/ (Unlicense), pinned the same way.
   WEBCLIENT_REPO: scotCW/webclient-v3
-  WEBCLIENT_REF: b289644f48c3c3ef4d5a570319badb1f9023de02
+  WEBCLIENT_REF: 86c1800816fb923224f35bb35ac163cad9b93e1a
 
 jobs:
   build:
