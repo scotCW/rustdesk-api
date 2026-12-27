@@ -27,7 +27,9 @@ RUN go mod tidy && \
 
 FROM alpine:3
 ARG VERSION=dev
-RUN apk add --no-cache tzdata
+# Alpine only republishes its base image at point releases, so pull package fixes here. Naming
+# VERSION (new for every commit) keeps the build cache from reusing an old upgrade.
+RUN echo "$VERSION" >/dev/null && apk upgrade --no-cache && apk add --no-cache tzdata
 WORKDIR /app
 COPY --from=api /out/apimain ./apimain
 COPY resources ./resources
