@@ -17,7 +17,7 @@ env:
   IMAGE: ghcr.io/scotcw/rustdesk-api
   # Admin front-end (scotCW fork), pinned to a commit for reproducible builds.
   WEB_REPO: scotCW/rustdesk-api-web
-  WEB_REF: 4d0838eac42b443751e3c6ede0b4935cf8436f28
+  WEB_REF: f92522d16c86f75f39caa13c918a52222fd6d856
   # Web client served at /webclient/ (Unlicense), pinned the same way.
   WEBCLIENT_REPO: scotCW/webclient-v3
   WEBCLIENT_REF: 128f145b185f8fd7562106d8a04b091101fe72c3
